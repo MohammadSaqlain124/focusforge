@@ -1,20 +1,20 @@
 # 🔥 FocusForge
 
-> A focus-tracking productivity API with rule-based burnout detection and pattern analytics.
+> A focus tracker with rule-based burnout detection and weekly insights.
 
-FocusForge is a full-stack MERN application that helps users track focus sessions, analyze their work patterns, and detect burnout risk through a rule-based intelligence engine. Built as a B.Tech CSE 3rd-year project at Invertis University, Bareilly.
+FocusForge is a full-stack MERN application that helps users track focus sessions, analyze their work patterns, and detect burnout risk through a set of clear rules. I built it in the third year of my B.Tech in CSE at Invertis University, Bareilly.
 
 ---
 
-## ✨ What Makes This Project Different
+## ✨ What It Does
 
-Most student productivity projects stop at CRUD — saving and listing data. FocusForge goes further by **analyzing behavior over time**:
+Beyond saving and listing sessions, FocusForge looks at how you work over time:
 
 - **Streak tracking** counts consecutive days of focus.
 - **Burnout risk engine** uses a 6-rule scoring system to detect overworking patterns and surface *transparent reasoning*.
 - **Weekly insights** are computed via MongoDB aggregation pipelines — peak focus hour, peak day-of-week, abandonment rate, daily breakdown.
 
-The system tells users *why* it's concerned, not just *that* it's concerned. Decisions are explainable, not black-box.
+Every burnout score comes with the reasons behind it.
 
 ---
 
@@ -32,34 +32,19 @@ The system tells users *why* it's concerned, not just *that* it's concerned. Dec
 ---
 
 ## 🏗️ Architecture
-┌─────────────────────────────┐
-│        React Frontend       │
-│     (Vite, Port 5173)       │
-│                             │
-│  Pages → Components         │
-│       ↓                     │
-│  Service layer (Axios)      │
-└─────────────┬───────────────┘
-│ HTTP + JWT
-▼
-┌─────────────────────────────┐
-│       Express Backend       │
-│       (Port 5000)           │
-│                             │
-│  Routes  → Middleware       │
-│    ↓                        │
-│  Controllers                │
-│    ↓                        │
-│  Services (business logic)  │
-│    ↓                        │
-│  Models (Mongoose)          │
-└─────────────┬───────────────┘
-│
-▼
-┌─────────────────────────────┐
-│      MongoDB Atlas          │
-│    (Cloud Database)         │
-└─────────────────────────────┘
+
+```
+React frontend (Vite, port 5173)
+  pages -> components -> service layer (Axios)
+        |
+        |  HTTP + JWT
+        v
+Express backend (port 5000)
+  routes -> middleware -> controllers -> services -> models (Mongoose)
+        |
+        v
+MongoDB Atlas
+```
 
 The backend follows a **layered architecture**:
 
@@ -69,36 +54,32 @@ The backend follows a **layered architecture**:
 - **Services** hold pure business logic (insights engine).
 - **Models** define schemas and validation rules.
 
-This separation makes the codebase testable, maintainable, and easy to extend.
+Keeping the scoring rules in a service means they can change without touching the routes. There are no automated tests yet.
 
 ---
 
 ## 📂 Project Structure
+
+```
 focusforge/
 ├── backend/
-│   ├── config/             # DB connection
-│   ├── controllers/        # Request handlers
-│   │   ├── authController.js
-│   │   ├── sessionController.js
-│   │   └── insightsController.js
-│   ├── middleware/         # Auth + error handling
-│   ├── models/             # Mongoose schemas
-│   │   ├── User.js
-│   │   └── Session.js
-│   ├── routes/             # URL-to-controller mapping
-│   ├── services/           # Pure business logic
-│   │   └── insightsEngine.js
-│   ├── utils/              # JWT helpers
-│   ├── server.js           # Express entry point
-│   └── .env                # Environment variables (not committed)
-│
+│   ├── config/         database connection
+│   ├── controllers/    auth, sessions, insights
+│   ├── middleware/     auth check, error handler
+│   ├── models/         User, Session
+│   ├── routes/         URL to controller mapping
+│   ├── services/       insightsEngine.js, the scoring and report logic
+│   ├── utils/          JWT helper
+│   └── server.js       entry point
 └── frontend/
-└── src/
-├── components/     # Reusable UI components
-├── context/        # AuthContext
-├── pages/          # Login, Register, Dashboard
-├── services/       # API clients (Axios)
-└── App.jsx         # Router setup
+    └── src/
+        ├── components/ reusable UI
+        ├── context/    AuthContext
+        ├── pages/      Login, Register, Dashboard
+        ├── services/   API clients (Axios)
+        ├── utils/      browser notifications
+        └── App.jsx     routes
+```
 
 ---
 
@@ -110,33 +91,46 @@ focusforge/
 - MongoDB Atlas account (free tier works)
 
 ### 1. Clone the repository
-git clone <your-repo-url>
+
+```bash
+git clone https://github.com/MohammadSaqlain124/focusforge.git
 cd focusforge
+```
 
 ### 2. Backend setup
+
+```bash
 cd backend
 npm install
+```
 
 Create a `.env` file in `backend/` with:
+
+```
 PORT=5000
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/focusforge?retryWrites=true&w=majority
 JWT_SECRET=your_secret_key_here
 JWT_EXPIRES_IN=7d
 NODE_ENV=development
+```
 
 Start the backend:
-npm run dev
 
-You should see:
-🔥 Server running on port 5000 in development mode
-✅ MongoDB Connected: ...
+```bash
+npm run dev
+```
+
+You should see `Server running on port 5000 in development mode`, followed by the MongoDB connection message.
 
 ### 3. Frontend setup
 
 In a **second terminal**:
+
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
 Open `http://localhost:5173` in your browser.
 
@@ -162,9 +156,11 @@ All endpoints are prefixed with `/api`. Authenticated routes require a `Bearer <
 | GET    | `/sessions`           | List user's sessions (filters + pagination) | Yes  |
 | GET    | `/sessions/:id`       | Get a single session by ID                  | Yes  |
 | PATCH  | `/sessions/:id/end`   | End an active session                       | Yes  |
-| PATCH  | `/sessions/:id/break` | Log a break (atomic increment)              | Yes  |
+| PATCH  | `/sessions/:id/break` | Log a break (count only)                    | Yes  |
+| POST   | `/sessions/:id/break/start` | Start a timed break                   | Yes  |
+| PATCH  | `/sessions/:id/break/end`   | End the current break                 | Yes  |
 
-### Insights (Intelligence Engine)
+### Insights
 
 | Method | Endpoint                  | Description                           | Auth |
 |--------|---------------------------|---------------------------------------|------|
@@ -172,43 +168,50 @@ All endpoints are prefixed with `/api`. Authenticated routes require a `Bearer <
 |  GET   | `/insights/burnout-check` | 24-hour burnout risk analysis         | Yes  |
 |  GET   | `/insights/weekly`        | 7-day stats via aggregation pipelines | Yes  |
 
-### Sample Request — Start a Session
+### Sample Request: start a session
+
+```http
 POST /api/sessions/start
 Authorization: Bearer <token>
 Content-Type: application/json
-{
-"goal": "Study sorting algorithms",
-"plannedDuration": 45,
-"tags": ["DSA", "deep-work"]
-}
 
-### Sample Response — Burnout Check
 {
-"success": true,
-"data": {
-"riskLevel": "medium",
-"score": 5,
-"reasons": [
-"You've focused for 280 minutes today (over 4 hours)",
-"Only 1 break in 4.7 hours of focus"
-],
-"recommendation": "Consider a 15-minute break before your next session.",
-"sessionsAnalyzed": 6,
-"windowHours": 24
+  "goal": "Study sorting algorithms",
+  "plannedDuration": 45,
+  "tags": ["DSA", "deep-work"]
 }
+```
+
+### Sample Response: burnout check
+
+```json
+{
+  "success": true,
+  "data": {
+    "riskLevel": "medium",
+    "score": 5,
+    "reasons": [
+      "You've focused for 280 minutes today (over 4 hours)",
+      "Only 1 break in 4.7 hours of focus"
+    ],
+    "recommendation": "Consider a 15-minute break before your next session.",
+    "sessionsAnalyzed": 6,
+    "windowHours": 24
+  }
 }
+```
 
 ---
 
-## 🧠 The Intelligence Engine
+## 🧠 How the Burnout Score Works
 
-The burnout checker uses a **rule-based scoring engine**. Each rule encodes a behavioral concern. Triggered rules contribute to a risk score, which maps to a risk level.
+The burnout check looks at the last 24 hours and applies six rules. Each rule that matches adds to the score, and the score maps to a risk level.
 
 | Rule                | Trigger                        | Score |
 |---------------------|--------------------------------|-------|
 | Heavy focus day     | > 4 hours focused today        |   +3  |
 | Extreme focus day   | > 6 hours focused today        |   +2  |
-| Insufficient breaks | < 0.5 breaks per hour          |   +2  |
+| Insufficient breaks | < 0.5 breaks per hour (1h+)    |   +2  |
 | Recent abandonment  | Last session was abandoned     |   +2  |
 | Late-night session  | Session started 11 PM – 5 AM   |   +2  |
 | Fragmented work     | 3+ sessions averaging < 15 min |   +2  |
@@ -219,7 +222,7 @@ The burnout checker uses a **rule-based scoring engine**. Each rule encodes a be
 |     3–5     |   Medium   |
 |      6+     |    High    |
 
-This approach is **explainable by design** — the system always returns the reasons that triggered the score, making the AI's decision transparent.
+The rules and weights are starting points, not based on medical research, and the score is not a health diagnosis.
 
 ---
 
@@ -232,31 +235,28 @@ The weekly insights endpoint uses four aggregation pipelines:
 3. **Hourly breakdown** — `$hour` operator extracts hour-of-day, used to find peak focus hour.
 4. **Day-of-week breakdown** — `$dayOfWeek` operator finds peak productive day.
 
-Aggregations run database-side, returning only summarized results — far faster than fetching documents and computing in JavaScript.
+The grouping happens inside MongoDB, so the API receives only the summary and does not load every session.
+
+Hours and dates are grouped in UTC. For a user in India, the peak hour is therefore shown 5 hours 30 minutes earlier than local time.
 
 ---
 
 ## 🖼️ Screenshots
 
 ### Login & Registration
-![Login](<img width="684" height="693" alt="01-login" src="https://github.com/user-attachments/assets/8be89397-0ef5-44f5-8907-628e9f388d43" />)
+![Login](https://github.com/user-attachments/assets/8be89397-0ef5-44f5-8907-628e9f388d43)
 
-![Register](<img width="680" height="792" alt="02-register" src="https://github.com/user-attachments/assets/c41647a1-15a4-4336-84ed-fcb285214148" />
-)
+![Register](https://github.com/user-attachments/assets/c41647a1-15a4-4336-84ed-fcb285214148)
 
 ### Dashboard
-![Empty dashboard](<img width="942" height="981" alt="03-dashboard-empty" src="https://github.com/user-attachments/assets/17291b5b-495d-4796-a5ea-fe20d2048359" />
-)
-![Active session](<img width="985" height="480" alt="04-active-session" src="https://github.com/user-attachments/assets/d43c26dc-2933-46aa-a5a5-30d532cd6bef" />
-)
+![Empty dashboard](https://github.com/user-attachments/assets/17291b5b-495d-4796-a5ea-fe20d2048359)
+![Active session](https://github.com/user-attachments/assets/d43c26dc-2933-46aa-a5a5-30d532cd6bef)
 
 ### Insights & History
-![Weekly stats](<img width="932" height="984" alt="05-weekly-stats" src="https://github.com/user-attachments/assets/0ca7fc56-c403-4d53-8232-036cf790965c" />
-)
+![Weekly stats](https://github.com/user-attachments/assets/0ca7fc56-c403-4d53-8232-036cf790965c)
 
 ### API Test (Postman)
-![Weekly insights endpoint](<img width="1432" height="971" alt="06-api-postman" src="https://github.com/user-attachments/assets/4eba61fb-90f8-40a5-9e66-b1faa19bd7ec" />
-)
+![Weekly insights endpoint](https://github.com/user-attachments/assets/4eba61fb-90f8-40a5-9e66-b1faa19bd7ec)
 
 ---
 
@@ -280,18 +280,18 @@ Aggregations run database-side, returning only summarized results — far faster
 - Pomodoro timer mode
 - Export weekly reports as PDF
 - Mobile-first redesign
-- **Reliable break-end notifications** — current implementation works in some browsers/contexts but requires a Service Worker for full background reliability. Planned for v1.3.
+- Automated tests
+- Break-end notifications that work when the tab is in the background, which needs a Service Worker
 
 ---
 
 ## 👨‍💻 Author
 
 **Mohd Saqlain Hussain**
-B.Tech Computer Science Engineering, VI Semester
-Invertis University, Bareilly
+B.Tech Computer Science Engineering, Invertis University, Bareilly
 
 ---
 
 ## 📜 License
 
-This project was built for academic purposes as part of B.Tech curriculum. Code is available for learning and reference.
+Built as an academic project. The code is here for learning and reference.
